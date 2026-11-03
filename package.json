@@ -17,7 +17,9 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "seed:rockwell": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-rockwell-products.ts",
-    "import:catalogue": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-catalogue.ts"
+    "import:catalogue": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-catalogue.ts",
+    "import:excel": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-excel-catalogue.ts",
+    "import:excel:dry": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-excel-catalogue.ts --dry-run"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.84.1",
@@ -33,7 +35,8 @@
     "payload": "3.84.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "sharp": "0.34.2"
+    "sharp": "0.34.2",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",
