@@ -14,7 +14,7 @@ export const Products: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'modelCode', 'category', 'isFeatured', 'updatedAt'],
+    defaultColumns: ['name', 'modelCode', 'category', 'subCategory', 'isFeatured', 'updatedAt'],
     group: 'Catalog',
     description:
       'Your B2B catalog items shown on the website. To copy an existing product quickly, open it and use the Duplicate action (⋯ menu).',
@@ -41,6 +41,16 @@ export const Products: CollectionConfig = {
           label: 'Category',
           admin: {
             description: 'Choose which section this product belongs to.',
+          },
+        },
+        {
+          name: 'subCategory',
+          type: 'text',
+          label: 'Sub-category',
+          index: true,
+          admin: {
+            description:
+              'Finer grouping inside the category (e.g. "Brinell Hardness Testers"). Shown as filter chips on the category page.',
           },
         },
         {

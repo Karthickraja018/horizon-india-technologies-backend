@@ -96,9 +96,28 @@ function postgresPoolSsl(connectionString: string): { rejectUnauthorized: boolea
   return undefined
 }
 
+/**
+ * The public website runs on a different origin from this CMS, so browsers only let its
+ * contact form POST to /api/leads if that origin is listed here.
+ * Override with CORS_ORIGINS (comma-separated) for other domains or preview deployments.
+ */
+function corsOrigins(): string[] {
+  const origins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',')
+    : [
+        'https://www.horizonindiatechnologies.com',
+        'https://horizonindiatechnologies.com',
+        ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000']),
+      ]
+
+  // Browsers send Origin without a trailing slash, and Payload matches it exactly.
+  return origins.map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean)
+}
+
 const smtpHost = process.env.SMTP_HOST
 
 export default buildConfig({
+  cors: corsOrigins(),
   email: smtpHost
     ? nodemailerAdapter({
         defaultFromAddress: process.env.SMTP_FROM_EMAIL || 'no-reply@horizonindiatechnologies.com',
@@ -141,37 +160,4 @@ export default buildConfig({
   }),
   sharp,
   plugins: [],
-  onInit: async (payload) => {
-    const categorySlugs = [
-      'hardness-testing',
-      'universal-testing-machines',
-      'sand-testing',
-      'metrology',
-      'ndt-equipment',
-      'impact-testing',
-      'civil-lab',
-    ]
-
-    for (const slug of categorySlugs) {
-      const existing = await payload.find({
-        collection: 'categories',
-        where: { slug: { equals: slug } },
-        limit: 1,
-        depth: 0,
-      })
-
-      if (!existing?.docs?.length) {
-        const name = slug
-          .split('-')
-          .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-          .join(' ')
-
-        await payload.create({
-          collection: 'categories',
-          data: { name, slug },
-        })
-      }
-    }
-
-  },
 })

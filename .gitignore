@@ -48,3 +48,6 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# catalog import backups (local snapshots of the DB before each import)
+scripts/catalog/backups/

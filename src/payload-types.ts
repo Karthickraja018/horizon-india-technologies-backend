@@ -208,6 +208,10 @@ export interface Product {
    * Choose which section this product belongs to.
    */
   category: number | Category;
+  /**
+   * Finer grouping inside the category (e.g. "Brinell Hardness Testers"). Shown as filter chips on the category page.
+   */
+  subCategory?: string | null;
   brand?: string | null;
   series?: string | null;
   /**
@@ -705,6 +709,7 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface ProductsSelect<T extends boolean = true> {
   name?: T;
   category?: T;
+  subCategory?: T;
   brand?: T;
   series?: T;
   modelCode?: T;

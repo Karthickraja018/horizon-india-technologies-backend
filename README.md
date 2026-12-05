@@ -41,7 +41,7 @@ Open `http://localhost:3000/admin` and create the first admin user.
 
 - **Collections**: `products`, `categories`, `services`, `clients`, `resources`, `leads`, `media`, `users`
 - **Global**: `site-settings`
-- **Seeded content**: required category slugs + core service items (created on boot if missing)
+- **Catalog content**: categories, products, variants and accessories are imported from the product spreadsheets (`npm run catalog:build`, then `npm run import:hit -- --yes`); nothing is seeded on boot
 - **Uploads**: all files are uploaded to Supabase Storage; Payload local disk storage is disabled
 
 ## REST API
