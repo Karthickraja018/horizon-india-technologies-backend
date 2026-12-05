@@ -1,6 +1,21 @@
 import type { CollectionConfig } from 'payload'
+import { APIError } from 'payload'
 
-import { adminsOnly } from '../lib/access'
+import { adminsOnly, isAdmin } from '../lib/access'
+
+/** Visitor input goes into an HTML e-mail, so it must be escaped. */
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
+/** Header values must not contain line breaks. */
+const oneLine = (value: unknown): string => String(value ?? '').replace(/[\r\n]+/g, ' ')
+
+const LIMITS: Record<string, number> = { name: 100, company: 150, phone: 30, email: 254, message: 5000 }
 
 export const Leads: CollectionConfig = {
   slug: 'leads',
@@ -19,6 +34,22 @@ export const Leads: CollectionConfig = {
     },
   },
   hooks: {
+    beforeValidate: [
+      ({ data, operation, req }) => {
+        // Admins editing a lead are trusted; public submissions are checked.
+        if (operation !== 'create' || !data || isAdmin(req)) return data
+        for (const [field, max] of Object.entries(LIMITS)) {
+          const value = data[field]
+          if (typeof value === 'string') {
+            data[field] = value.trim()
+            if (data[field].length > max) throw new APIError(`${field} is too long.`, 400)
+          }
+        }
+        const digits = String(data.phone ?? '').replace(/[\s\-().+]/g, '')
+        if (!/^\d{8,15}$/.test(digits)) throw new APIError('Enter a valid phone number.', 400)
+        return data
+      },
+    ],
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation !== 'create') return
@@ -28,15 +59,15 @@ export const Leads: CollectionConfig = {
         try {
           await req.payload.sendEmail({
             to: notifyTo,
-            subject: `New enquiry from ${doc.name}${doc.company ? ` (${doc.company})` : ''}`,
+            subject: `New enquiry from ${oneLine(doc.name)}${doc.company ? ` (${oneLine(doc.company)})` : ''}`,
             html: `
               <h2>New website enquiry</h2>
-              <p><strong>Name:</strong> ${doc.name}</p>
-              <p><strong>Company:</strong> ${doc.company || '—'}</p>
-              <p><strong>Phone:</strong> ${doc.phone}</p>
-              <p><strong>Email:</strong> ${doc.email}</p>
+              <p><strong>Name:</strong> ${escapeHtml(doc.name)}</p>
+              <p><strong>Company:</strong> ${escapeHtml(doc.company || '—')}</p>
+              <p><strong>Phone:</strong> ${escapeHtml(doc.phone)}</p>
+              <p><strong>Email:</strong> ${escapeHtml(doc.email)}</p>
               <p><strong>Message:</strong></p>
-              <pre style="white-space: pre-wrap; font-family: inherit;">${doc.message || '—'}</pre>
+              <pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(doc.message || '—')}</pre>
               <p>View and manage this lead in the admin panel.</p>
             `,
           })
@@ -47,7 +78,15 @@ export const Leads: CollectionConfig = {
     ],
   },
   access: {
-    create: () => true,
+    /**
+     * Public, unless LEADS_INGEST_KEY is set: then only requests carrying it (the website's
+     * /api/enquiry route) or an admin can create leads. Set the same key on both apps.
+     */
+    create: ({ req }) => {
+      const key = process.env.LEADS_INGEST_KEY
+      if (!key || isAdmin(req)) return true
+      return req.headers.get('x-leads-key') === key
+    },
     read: adminsOnly,
     update: adminsOnly,
     delete: adminsOnly,
